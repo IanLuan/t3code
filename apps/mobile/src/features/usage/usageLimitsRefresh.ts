@@ -18,7 +18,7 @@ export async function refreshEnvironmentLimits(
   registry: AtomRegistry.AtomRegistry,
   environmentId: EnvironmentId,
   options: { readonly automatic?: boolean } = {},
-): Promise<void> {
+): Promise<boolean> {
   // One refresh runs per environment at a time, so results land in the order
   // they were started and the newest outcome always wins.
   const result = await refreshUsageLimits(
@@ -32,8 +32,10 @@ export async function refreshEnvironmentLimits(
       ),
     options.automatic,
   );
-  if (result === undefined) return;
+  // Throttled: this server was asked moments ago.
+  if (result === undefined) return true;
   registry.set(limitsRefreshFailedAtom(environmentId), result._tag === "Failure");
+  return result._tag === "Success";
 }
 
 // Mounting starts an automatic refresh, which refreshUsageLimits throttles to

@@ -250,12 +250,14 @@ export type LimitPresentations = ReadonlyMap<
   EnvironmentId,
   {
     readonly entry: { readonly target: { readonly label: string } };
-    readonly serverConfig: {
-      readonly providers: readonly ServerProvider[];
-      readonly usageLimitSources?: UsageLimitSourceSnapshots | undefined;
-    } | null;
+    readonly serverConfig: LimitConfig;
   }
 >;
+
+type LimitConfig = {
+  readonly providers: readonly ServerProvider[];
+  readonly usageLimitSources?: UsageLimitSourceSnapshots | undefined;
+} | null;
 
 export function collectExternalUsageLinks(
   presentations: LimitPresentations,
@@ -349,6 +351,32 @@ function limitAccountKeyResolver(presentations: LimitPresentations) {
       ...(presentation.serverConfig?.usageLimitSources ?? []).flatMap((source) => source.accounts),
     ]),
   );
+}
+
+/** Every enabled login on the account this one spends, itself first. Just itself when unidentified. */
+export function sameAccountLogins(
+  configs: ReadonlyMap<EnvironmentId, NonNullable<LimitConfig>>,
+  environmentId: EnvironmentId,
+  provider: ServerProvider,
+) {
+  const resolveKey = accountKeyResolver(
+    [...configs.values()].flatMap(({ providers, usageLimitSources }) => [
+      ...providers.filter(({ enabled }) => enabled).map(nativeReport),
+      ...(usageLimitSources ?? []).flatMap((source) => source.accounts),
+    ]),
+  );
+  const key = resolveKey(nativeReport(provider));
+  const others =
+    key === null
+      ? []
+      : [...configs].flatMap(([id, { providers }]) =>
+          id === environmentId
+            ? []
+            : providersWithLimits(providers)
+                .filter((candidate) => resolveKey(nativeReport(candidate)) === key)
+                .map((candidate) => ({ environmentId: id, provider: candidate })),
+        );
+  return [{ environmentId, provider }, ...others];
 }
 
 const nativeRowKey = (

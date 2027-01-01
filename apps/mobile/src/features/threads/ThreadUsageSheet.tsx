@@ -23,8 +23,8 @@ import { ScreenContent } from "../../components/ui/ScreenContent";
 import { SheetHeader } from "../../components/ui/SheetHeader";
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { useThreadStructureValue } from "../../state/use-thread-detail";
-import { useBarColor, useRefreshLimits, WindowRow } from "../usage/UsageLimitsSection";
-import { useThreadLimits } from "../usage/useThreadLimits";
+import { useBarColor, WindowRow } from "../usage/UsageLimitsSection";
+import { useRefreshThreadLimits, useThreadLimits } from "../usage/useThreadLimits";
 
 const NO_DRIVER = ProviderDriverKind.make("unknown");
 
@@ -46,7 +46,7 @@ export function ThreadUsageSheet({
     threadContextWindow,
   );
   const { now, provider, windows, notice } = useThreadLimits(environmentId, { instanceId, model });
-  const { refresh, refreshing, failedLabels } = useRefreshLimits(new Set([environmentId]), true);
+  const { refresh, refreshing, failed } = useRefreshThreadLimits(environmentId, instanceId);
   const providerColor = useBarColor(provider?.driver ?? NO_DRIVER);
   const color = normalizeProviderAccentColor(provider?.accentColor) ?? providerColor;
   const providerName =
@@ -93,7 +93,7 @@ export function ThreadUsageSheet({
                 ? gt`Plan limits`
                 : gt`Plan limits · ${{ provider: providerName }}`
             }
-            problem={failedLabels.length > 0 ? gt`Could not refresh the limits.` : undefined}
+            problem={failed ? gt`Could not refresh the limits.` : undefined}
           >
             {windows.length > 0 ? (
               <View className="gap-5 px-4 py-4">

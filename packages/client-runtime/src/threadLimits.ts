@@ -13,6 +13,7 @@ import {
   displayLimitWindows,
   hubRoutes,
   instanceHubs,
+  sameAccountLogins,
   sortUsageWindows,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
@@ -71,6 +72,60 @@ export function resolveThreadHttpQuotas(
         )
       : [],
   );
+}
+
+type LimitConfigs = Parameters<typeof sameAccountLogins>[0];
+
+const loginsFor = (
+  configs: LimitConfigs,
+  environmentId: EnvironmentId,
+  instanceId: ProviderInstanceId | null,
+) => {
+  const provider = configs
+    .get(environmentId)
+    ?.providers.find((candidate) => candidate.instanceId === instanceId);
+  return provider ? sameAccountLogins(configs, environmentId, provider) : [];
+};
+
+/**
+ * Limits belong to the account, so any server signed in to it can read them, even while the
+ * thread's own server is off. Returns the newest reading.
+ */
+export function newestAccountLimits(
+  configs: LimitConfigs,
+  environmentId: EnvironmentId,
+  instanceId: ProviderInstanceId | null,
+): ServerProviderUsageLimits | null {
+  let newest: ServerProviderUsageLimits | null = null;
+  for (const { provider } of loginsFor(configs, environmentId, instanceId)) {
+    const limits = provider.usageLimits;
+    if (!limits || limitsNotice(limits) !== null) continue;
+    if (newest === null || Date.parse(limits.checkedAt) > Date.parse(newest.checkedAt)) {
+      newest = limits;
+    }
+  }
+  return newest;
+}
+
+/** The servers to ask for a thread's limits, its own first. */
+export const accountLimitServers = (
+  configs: LimitConfigs,
+  environmentId: EnvironmentId,
+  instanceId: ProviderInstanceId | null,
+): ReadonlyArray<EnvironmentId> => [
+  ...new Set([
+    environmentId,
+    ...loginsFor(configs, environmentId, instanceId).map((login) => login.environmentId),
+  ]),
+];
+
+/** Asks each server in turn and stops at the first that answers. False when none did. */
+export async function refreshFirstServer(
+  servers: ReadonlyArray<EnvironmentId>,
+  refresh: (environmentId: EnvironmentId) => Promise<boolean>,
+): Promise<boolean> {
+  for (const server of servers) if (await refresh(server)) return true;
+  return false;
 }
 
 /** Every limit the thread spends, one row each. Empty when its provider reports none it can read. */

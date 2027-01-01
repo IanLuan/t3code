@@ -30,7 +30,7 @@ import {
 } from "../../state/session";
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
-import { useThreadLimits } from "../usage/useThreadLimits";
+import { useRefreshThreadLimits, useThreadLimits } from "../usage/useThreadLimits";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -140,6 +140,7 @@ export function ThreadHeader(props: {
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const navigation = useNavigation();
   const { modelSelection } = props;
+  useRefreshThreadLimits(environmentId, modelSelection?.instanceId ?? null);
   const limit = headlineLimitWindow(useThreadLimits(environmentId, modelSelection ?? null).windows);
   const showUsed = useAtomValue(usageLimitsShowUsedAtom) === true;
   const { environments } = useArtifactEnvironments();

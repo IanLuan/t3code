@@ -10,11 +10,11 @@ set -euo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 export PATH="$PWD/node_modules/.bin:$PATH"
 
-CATALOGS='^apps/(web|mobile|desktop)/src/i18n/translations/.*\.json$'
+GENERATED='^apps/(web|mobile|desktop)/src/i18n/translations/.*\.json$|^apps/web/src/routeTree\.gen\.ts$'
 state="$(git rev-parse --git-path fork-update)"
 rebasing() { [ -d "$(git rev-parse --git-path rebase-merge)" ]; }
 
-# Catalogs are regenerated below, so upstream's copy always wins. Anything else needs a person.
+# These files are regenerated below, so upstream's copy always wins. Anything else needs a person.
 finish_rebase() {
   local conflicts last="" step
   while rebasing; do
@@ -26,7 +26,7 @@ finish_rebase() {
     last="$step"
     conflicts="$(git diff --name-only --diff-filter=U)"
     if [ -n "$conflicts" ]; then
-      echo "$conflicts" | grep -E "$CATALOGS" | while read -r file; do
+      echo "$conflicts" | grep -E "$GENERATED" | while read -r file; do
         git checkout --ours -- "$file" && git add -- "$file"
       done || true
       conflicts="$(git diff --name-only --diff-filter=U)"
@@ -63,13 +63,16 @@ finish_rebase
 
 # The pinned pnpm, without needing it or Vite+ installed on this machine.
 npx --yes "$(node -p 'require("./package.json").packageManager.split("+")[0]')" install
-(cd apps/mobile && node node_modules/gt/bin/main.js generate)
-vp fmt apps/mobile/src/i18n > /dev/null
+node fork/routes.mjs
+for app in mobile web; do
+  (cd "apps/$app" && node node_modules/gt/bin/main.js generate)
+done
+vp fmt apps/{mobile,web}/src/i18n > /dev/null
 node fork/translate.mjs
-vp fmt apps/mobile/src/i18n > /dev/null
+vp fmt apps/{mobile,web}/src/i18n > /dev/null
 if [ -n "$(git status --porcelain)" ]; then
-  git add -- apps/mobile/src/i18n
-  git commit --quiet --no-verify -m "chore(fork): regenerate translations for $target"
+  git add -- apps/{mobile,web}/src/i18n apps/web/src/routeTree.gen.ts
+  git commit --quiet --no-verify -m "chore(fork): regenerate translations and routes for $target"
 fi
 
 fork/check.sh "$target"

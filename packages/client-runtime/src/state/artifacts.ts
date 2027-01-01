@@ -24,5 +24,15 @@ export function createArtifactEnvironmentAtoms<R, E>(
       tag: WS_METHODS.artifactsRead,
       staleTimeMs: 30_000,
     }),
+    preview: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:artifacts:preview",
+      tag: WS_METHODS.artifactsPreview,
+      staleTimeMs: 10 * 60_000,
+    }),
+    inThread: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:artifacts:in-thread",
+      tag: WS_METHODS.artifactsInThread,
+      staleTimeMs: 5_000,
+    }),
   };
 }

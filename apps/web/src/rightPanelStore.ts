@@ -17,6 +17,8 @@ import {
   linkedThreadSurface,
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
+import { artifactSurface, decodeArtifactSurface, type ArtifactSurface } from "./artifactSurface";
+import type { ThreadArtifact } from "@t3tools/contracts/artifacts";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
@@ -34,6 +36,7 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "artifact",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -116,6 +119,7 @@ export type RightPanelSurface =
   | ThreadSurface
   /** A linked environment's thread, read through `viaEnvironmentId`; it has no thread here. */
   | LinkedThreadSurface
+  | ArtifactSurface
   /** A run opened on the Workflows page, titled as the run is for its tab. */
   | {
       id: `workflow-run:${string}`;
@@ -214,12 +218,20 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "workflow-run"
+      | "file"
+      | "terminal"
+      | "pull-request"
+      | "issue"
+      | "thread"
+      | "linked-thread"
+      | "workflow-run"
+      | "artifact"
     >,
   ) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
+  openArtifact: (ref: ScopedThreadRef, artifact: ThreadArtifact) => void;
   /** Records the title the linked environment gave, so the tab and a reopened one show it. */
   setLinkedThreadTitle: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openDevice: (ref: ScopedThreadRef, target: DeviceTabTarget, automatic?: boolean) => void;
@@ -351,6 +363,7 @@ const singletonSurface = (
     | "thread"
     | "linked-thread"
     | "workflow-run"
+    | "artifact"
   >,
 ): RightPanelSurface => {
   switch (kind) {
@@ -853,6 +866,10 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
                     }
+                    if (surface.kind === "artifact") {
+                      const decoded = decodeArtifactSurface(surface);
+                      return decoded === null ? [] : [decoded];
+                    }
                     if (
                       (surface.kind === "file" || surface.kind === "files") &&
                       "folderTrail" in surface &&
@@ -1215,6 +1232,12 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             : userAction(state, scopedThreadKey(ref), (current) =>
                 upsertSurface(current, threadSurface(threadId)),
               ),
+        ),
+      openArtifact: (ref, artifact) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) =>
+            upsertSurface(current, artifactSurface(artifact)),
+          ),
         ),
       openLinkedThread: (ref, target) =>
         set((state) =>

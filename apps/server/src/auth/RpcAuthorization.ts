@@ -229,6 +229,8 @@ export const RPC_REQUIRED_SCOPES = {
   // These reach the whole claude.ai account, not just this environment's threads.
   [WS_METHODS.artifactsList]: AuthOrchestrationOperateScope,
   [WS_METHODS.artifactsRead]: AuthOrchestrationOperateScope,
+  [WS_METHODS.artifactsPreview]: AuthOrchestrationOperateScope,
+  [WS_METHODS.artifactsInThread]: AuthOrchestrationReadScope,
   [WS_METHODS.mcpAppsCallTool]: AuthOrchestrationOperateScope,
   [WS_METHODS.mcpAppsToolInfo]: AuthOrchestrationReadScope,
   [WS_METHODS.mcpAppsReadResource]: AuthOrchestrationReadScope,

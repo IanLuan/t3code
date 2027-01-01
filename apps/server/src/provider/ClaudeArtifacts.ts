@@ -2,6 +2,7 @@ import type { Query, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
   ArtifactsRequestError,
   type ArtifactContent,
+  type ArtifactPreview,
   type ArtifactsListResult,
   type ArtifactsRequestErrorReason,
   type ArtifactSummary,
@@ -110,13 +111,16 @@ export function parseArtifactList(reply: ToolReply): Option.Option<ArtifactsList
   );
 }
 
+const documentIn = (reply: ToolReply) =>
+  reply.content
+    .map(({ text }) => (text === undefined ? undefined : unwrapUntrusted(text)))
+    .find((document) => document !== undefined);
+
 export function parseArtifactContent(reply: ToolReply): Option.Option<ArtifactContent> {
   return findJsonBlock(reply, decodeReadReply).pipe(
     Option.map((summary): ArtifactContent => {
       const files = summary.files?.map((file) => unwrapUntrusted(file) ?? file) ?? [];
-      const html = reply.content
-        .map(({ text }) => (text === undefined ? undefined : unwrapUntrusted(text)))
-        .find((document) => document !== undefined);
+      const html = documentIn(reply);
       const selfContained =
         !isTyped(summary) &&
         files.every((file) => file === "index.html") &&
@@ -127,6 +131,23 @@ export function parseArtifactContent(reply: ToolReply): Option.Option<ArtifactCo
         : { kind: "html", html };
     }),
   );
+}
+
+// A grid loads many of these at once, possibly over a tunnel.
+const PREVIEW_MAX_LENGTH = 400_000;
+
+/** A page as it looks before any script runs, even one that only works on claude.ai. */
+export function parseArtifactPreview(reply: ToolReply): ArtifactPreview {
+  const html = documentIn(reply)
+    ?.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  if (html === undefined || html.length > PREVIEW_MAX_LENGTH) return { html: null };
+  // A page its scripts build would show as an empty sheet.
+  const text = html
+    .replace(/<(style|title|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<[^>]*>|&nbsp;|\s+/g, "");
+  const drawn = text.length >= 12 || /<svg\b|<img\b[^>]*\ssrc=["']?(?:data|https):/i.test(html);
+  return { html: drawn ? html : null };
 }
 
 async function callArtifactTool(
@@ -286,6 +307,7 @@ export const makeClaudeArtifacts = Effect.fn("makeClaudeArtifacts")(function* (i
         Effect.mapError((cause) => fail("request-failed", cause)),
       );
     }),
+    preview: (slug) => call("read_artifact", { slug }).pipe(Effect.map(parseArtifactPreview)),
     read: Effect.fn("ClaudeArtifacts.read")(function* (artifactId) {
       const slug = artifactId;
       const reply = yield* call("read_artifact", { slug }).pipe(

@@ -25,11 +25,12 @@ import { useDebouncedValue } from "../../state/queries";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
+import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
-import { ArtifactListRow } from "./ArtifactListRow";
+import { ArtifactCard } from "./ArtifactCard";
 import { openArtifactOnClaude } from "./openArtifactOnClaude";
 
 const PAGE_SIZE = 50;
@@ -135,6 +136,7 @@ function ArtifactList(props: { readonly source: ArtifactSource; readonly query: 
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const workspace = useWorkspaceTabControls();
+  const { layout } = useAdaptiveWorkspaceLayout();
   const { environmentId, instanceId } = props.source;
   const input = {
     instanceId,
@@ -198,8 +200,8 @@ function ArtifactList(props: { readonly source: ArtifactSource; readonly query: 
       data={artifacts}
       extraData={openingId}
       keyExtractor={(artifact) => artifact.id}
-      estimatedItemSize={66}
-      recycleItems
+      estimatedItemSize={208}
+      numColumns={layout.usesSplitView ? 3 : 2}
       renderScrollComponent={Platform.OS === "ios" ? NativeScrollView : undefined}
       onEndReached={() => void loadMore()}
       onEndReachedThreshold={0.5}
@@ -211,12 +213,15 @@ function ArtifactList(props: { readonly source: ArtifactSource; readonly query: 
       }
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
+        paddingHorizontal: 10,
+        paddingTop: 8,
         paddingBottom: Math.max(insets.bottom, workspace?.bottomClearance ?? 0),
       }}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       renderItem={({ item }) => (
-        <ArtifactListRow
+        <ArtifactCard
+          source={props.source}
           artifact={item}
           opening={item.id === openingId}
           onPress={(artifact) => void open(artifact)}

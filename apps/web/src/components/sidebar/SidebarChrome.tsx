@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumnIcon,
   SettingsIcon,
   GiftIcon,
+  ShapesIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -22,6 +23,7 @@ import {
 } from "../../navigationHistory";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { useArtifactsSupported } from "../../state/artifacts";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
@@ -255,6 +257,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isWrappedUnopened = useWrappedUnopened();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const artifactsSupported = useArtifactsSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -271,6 +274,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleIssuesClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
+  };
+  const handleArtifactsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/artifacts" });
   };
   const handleSettingsClick = () => {
     closeMobileSidebar();
@@ -335,6 +342,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<IssueGlyph.issue />}
               label={gt({ context: "sidebar link to the list of issues" })`Issues`}
               onClick={handleIssuesClick}
+            />
+          ) : null}
+          {artifactsSupported && !hiddenEntries.includes("artifacts") ? (
+            <SidebarUtilityItem
+              icon={<ShapesIcon />}
+              label={gt({ context: "sidebar link to the list of Claude artifacts" })`Artifacts`}
+              onClick={handleArtifactsClick}
             />
           ) : null}
           {!hiddenEntries.includes("usage") ? (

@@ -5,7 +5,7 @@ import {
   type AcpRegistrySetProviderInput,
 } from "@t3tools/contracts/acpRegistry";
 import { AgentToolsListError } from "@t3tools/contracts/agentTools";
-import { ArtifactsRequestError } from "@t3tools/contracts/artifacts";
+import { ArtifactsRequestError, ThreadArtifactsError } from "@t3tools/contracts/artifacts";
 import type { ApplicationStoredEvent } from "@t3tools/contracts/applicationEvent";
 import {
   AssetWorkspaceContextNotFoundError,
@@ -252,6 +252,7 @@ import {
 } from "./orchestration-v2/WireProjection.ts";
 import { dedupeSnapshotBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
+import { readThreadArtifacts } from "./orchestration-v2/threadArtifacts.ts";
 import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
 import {
@@ -4242,6 +4243,15 @@ const layerWsRpc = (
             requireArtifacts(instanceId).pipe(Effect.flatMap(({ list }) => list(input))),
           [WS_METHODS.artifactsRead]: ({ instanceId, artifactId }) =>
             requireArtifacts(instanceId).pipe(Effect.flatMap(({ read }) => read(artifactId))),
+          [WS_METHODS.artifactsPreview]: ({ instanceId, artifactId }) =>
+            requireArtifacts(instanceId).pipe(Effect.flatMap(({ preview }) => preview(artifactId))),
+          [WS_METHODS.artifactsInThread]: ({ threadId }) =>
+            readThreadArtifacts(sql, threadId).pipe(
+              Effect.mapBoth({
+                onSuccess: (artifacts) => ({ artifacts }),
+                onFailure: (cause) => new ThreadArtifactsError({ cause }),
+              }),
+            ),
           [WS_METHODS.mcpAppsCallTool]: (input) => mcpAppRequests.callTool(input),
           [WS_METHODS.mcpAppsToolInfo]: (input) => mcpAppRequests.toolInfo(input),
           [WS_METHODS.mcpAppsUpdateModelContext]: (input) =>

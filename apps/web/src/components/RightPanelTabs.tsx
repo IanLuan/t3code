@@ -54,6 +54,7 @@ import {
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
+  ShapesIcon,
   WorkflowIcon,
 } from "lucide-react";
 import {
@@ -690,6 +691,8 @@ function surfaceTitle(
       return resolve(msg("Thread"));
     case "workflow-run":
       return surface.title;
+    case "artifact":
+      return surface.title ?? resolve(msg("Untitled"));
     case "linked-thread":
       return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
     case "preview": {
@@ -803,6 +806,8 @@ function SurfaceIcon({
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
       return <MessagesSquare className="size-3 shrink-0" />;
+    case "artifact":
+      return <ShapesIcon className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
     case "device":

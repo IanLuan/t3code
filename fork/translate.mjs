@@ -4,18 +4,22 @@ import * as NodeFS from "node:fs";
 
 const read = (path) => JSON.parse(NodeFS.readFileSync(new URL(path, import.meta.url), "utf8"));
 const translations = read("./translations.pt-BR.json");
-const english = read("../apps/mobile/src/i18n/translations/en.json");
-const catalog = "../apps/mobile/src/i18n/translations/pt-BR.json";
-const portuguese = read(catalog);
-
 const used = new Set();
-for (const [key, source] of Object.entries(english)) {
-  if (typeof source !== "string" || !Object.hasOwn(translations, source)) continue;
-  used.add(source);
-  // Anything else is upstream's own translation.
-  if (portuguese[key] === source) portuguese[key] = translations[source];
+for (const app of ["mobile", "web"]) {
+  const english = read(`../apps/${app}/src/i18n/translations/en.json`);
+  const catalog = `../apps/${app}/src/i18n/translations/pt-BR.json`;
+  const portuguese = read(catalog);
+  for (const [key, source] of Object.entries(english)) {
+    if (typeof source !== "string" || !Object.hasOwn(translations, source)) continue;
+    used.add(source);
+    // Anything else is upstream's own translation.
+    if (portuguese[key] === source) portuguese[key] = translations[source];
+  }
+  NodeFS.writeFileSync(
+    new URL(catalog, import.meta.url),
+    `${JSON.stringify(portuguese, null, 2)}\n`,
+  );
 }
-NodeFS.writeFileSync(new URL(catalog, import.meta.url), `${JSON.stringify(portuguese, null, 2)}\n`);
 const unused = Object.keys(translations).filter((source) => !used.has(source));
 if (unused.length > 0) {
   console.error(

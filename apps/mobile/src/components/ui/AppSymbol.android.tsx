@@ -52,6 +52,7 @@ import IconCircleDot from "@tabler/icons-react-native/IconCircleDot";
 import IconCircleX from "@tabler/icons-react-native/IconCircleX";
 import IconCircleXFilled from "@tabler/icons-react-native/IconCircleXFilled";
 import IconMoodPlus from "@tabler/icons-react-native/IconMoodPlus";
+import IconTable from "@tabler/icons-react-native/IconTable";
 import IconTag from "@tabler/icons-react-native/IconTag";
 import IconTicket from "@tabler/icons-react-native/IconTicket";
 import IconClock from "@tabler/icons-react-native/IconClock";
@@ -217,6 +218,7 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   clock: IconClock,
   timer: IconClock,
   "face.smiling": IconMoodPlus,
+  tablecells: IconTable,
   tag: IconTag,
   ticket: IconTicket,
   cloud: IconCloud,

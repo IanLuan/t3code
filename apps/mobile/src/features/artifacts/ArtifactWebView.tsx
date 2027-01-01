@@ -1,3 +1,4 @@
+import { artifactDocument } from "@t3tools/client-runtime/artifacts";
 import { useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
@@ -20,7 +21,7 @@ export function ArtifactWebView(props: { readonly html: string; readonly title: 
     <View className="flex-1 bg-screen">
       <WebView<object>
         key={generation}
-        source={{ html: props.html }}
+        source={{ html: artifactDocument(props.html) }}
         accessibilityLabel={props.title}
         style={{ flex: 1, backgroundColor: "transparent" }}
         originWhitelist={["*"]}

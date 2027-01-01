@@ -20,5 +20,14 @@
   "No artifacts yet": "Nenhum artefato ainda",
   "No artifact title matches your search.": "Nenhum título de artefato corresponde à busca.",
   "Pages and documents Claude makes for you appear here.": "As páginas e os documentos que o Claude criar para você aparecem aqui.",
-  "More": "Mais"
+  "More": "Mais",
+  "Open artifacts": "Abrir artefatos",
+  "Reload artifact": "Recarregar artefato",
+  "Artifacts breadcrumb": "Navegação de artefatos",
+  "Opens on claude.ai": "Abre no claude.ai",
+  "Environment offline": "Ambiente offline",
+  "No results": "Nenhum resultado",
+  "How to show artifacts": "Como mostrar os artefatos",
+  "Grid": "Grade",
+  "List": "Lista"
 }

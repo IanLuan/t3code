@@ -242,6 +242,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.providerUploadFeedback]: "provider",
   [WS_METHODS.artifactsList]: "provider",
   [WS_METHODS.artifactsRead]: "provider",
+  [WS_METHODS.artifactsPreview]: "provider",
+  [WS_METHODS.artifactsInThread]: "orchestration",
   [WS_METHODS.mcpAppsCallTool]: "provider",
   [WS_METHODS.mcpAppsToolInfo]: "provider",
   [WS_METHODS.mcpAppsUpdateModelContext]: "provider",

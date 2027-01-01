@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts/threadPullRequest";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense, useState } from "react";
+import { ArtifactPanel } from "../artifacts/ArtifactPanel";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
@@ -438,6 +439,8 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           onClose={() => onCloseSurface(surface)}
         />
       );
+    case "artifact":
+      return <ArtifactPanel key={surface.id} threadRef={threadRef} surface={surface} />;
     case "device":
       return (
         <Suspense fallback={null}>

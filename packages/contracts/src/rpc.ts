@@ -1,9 +1,13 @@
 import {
   ArtifactContent,
+  ArtifactPreview,
   ArtifactsListInput,
   ArtifactsListResult,
   ArtifactsReadInput,
   ArtifactsRequestError,
+  ThreadArtifactsError,
+  ThreadArtifactsInput,
+  ThreadArtifactsResult,
 } from "./artifacts.ts";
 import {
   OrchestrationV2SearchThreadError,
@@ -587,6 +591,8 @@ export const WS_METHODS = {
 
   artifactsList: "artifacts.list",
   artifactsRead: "artifacts.read",
+  artifactsPreview: "artifacts.preview",
+  artifactsInThread: "artifacts.inThread",
 
   providerUploadFeedback: "provider.uploadFeedback",
   providerMcpSignInStart: "provider.mcpSignIn.start",
@@ -2035,6 +2041,18 @@ const WsArtifactsReadRpc = Rpc.make(WS_METHODS.artifactsRead, {
   error: Schema.Union([ArtifactsRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsArtifactsPreviewRpc = Rpc.make(WS_METHODS.artifactsPreview, {
+  payload: ArtifactsReadInput,
+  success: ArtifactPreview,
+  error: Schema.Union([ArtifactsRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsArtifactsInThreadRpc = Rpc.make(WS_METHODS.artifactsInThread, {
+  payload: ThreadArtifactsInput,
+  success: ThreadArtifactsResult,
+  error: Schema.Union([ThreadArtifactsError, EnvironmentAuthorizationError]),
+});
+
 const WsMcpAppsCallToolRpc = Rpc.make(WS_METHODS.mcpAppsCallTool, {
   payload: McpAppCallToolInput,
   success: McpAppCallToolResult,
@@ -3023,6 +3041,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAttachmentsDeleteRpc,
   WsArtifactsListRpc,
   WsArtifactsReadRpc,
+  WsArtifactsPreviewRpc,
+  WsArtifactsInThreadRpc,
   WsMcpAppsCallToolRpc,
   WsMcpAppsToolInfoRpc,
   WsMcpAppsReadResourceRpc,

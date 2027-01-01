@@ -19,8 +19,11 @@ releases do GitHub.
 
 Quase tudo fica em arquivos próprios, que não dão conflito:
 
-- Servidor: `apps/server/src/provider/ClaudeArtifacts.ts`, `packages/contracts/src/artifacts.ts`
+- Servidor: `apps/server/src/provider/ClaudeArtifacts.ts`,
+  `apps/server/src/orchestration-v2/threadArtifacts.ts`, `packages/contracts/src/artifacts.ts`
 - Lógica dos apps: `packages/client-runtime/src/artifacts.ts` e `src/state/artifacts.ts`
+- Web e desktop: `apps/web/src/components/artifacts/`, `ThreadArtifactsPanel.tsx`,
+  `artifactSurface.ts` e `src/state/artifacts.ts`
 - Android: `apps/mobile/src/features/artifacts/`, `more-tab.ts` e `WorkspaceMoreMenu.tsx`
 - Identidade do app Android: `apps/mobile/fork.config.ts`
 - Traduções: `fork/translations.pt-BR.json`. Não edite os textos do fork nos catálogos.

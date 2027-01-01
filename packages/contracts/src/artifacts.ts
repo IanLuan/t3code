@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 const ARTIFACTS_MAX_PAGE_SIZE = 100;
@@ -35,6 +35,27 @@ export const ArtifactsListResult = Schema.Struct({
 });
 export type ArtifactsListResult = typeof ArtifactsListResult.Type;
 
+export const ThreadArtifact = Schema.Struct({
+  /** What its link names it by, which `artifacts.read` takes too. */
+  id: TrimmedNonEmptyString,
+  url: TrimmedNonEmptyString,
+  /** Null when nothing in the thread named it. */
+  title: Schema.NullOr(Schema.String),
+});
+export type ThreadArtifact = typeof ThreadArtifact.Type;
+
+export const ThreadArtifactsInput = Schema.Struct({ threadId: ThreadId });
+export const ThreadArtifactsResult = Schema.Struct({ artifacts: Schema.Array(ThreadArtifact) });
+
+export class ThreadArtifactsError extends Schema.TaggedError<ThreadArtifactsError>()(
+  "ThreadArtifactsError",
+  { cause: Schema.optional(Schema.Defect()) },
+) {
+  override get message(): string {
+    return "Could not read this thread's artifacts.";
+  }
+}
+
 export const ArtifactsReadInput = Schema.Struct({
   instanceId: ProviderInstanceId,
   artifactId: TrimmedNonEmptyString,
@@ -48,6 +69,12 @@ export const ArtifactContent = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("external") }),
 ]);
 export type ArtifactContent = typeof ArtifactContent.Type;
+
+export const ArtifactPreview = Schema.Struct({
+  /** The page without its scripts, to draw small. Null when there is nothing to draw. */
+  html: Schema.NullOr(Schema.String),
+});
+export type ArtifactPreview = typeof ArtifactPreview.Type;
 
 export const ArtifactsRequestErrorReason = Schema.Literals([
   "unsupported",

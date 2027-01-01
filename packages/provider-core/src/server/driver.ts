@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts/providerInstance";
 import type {
   ArtifactContent,
+  ArtifactPreview,
   ArtifactsListInput,
   ArtifactsListResult,
   ArtifactsRequestError,
@@ -57,6 +58,7 @@ export interface ProviderArtifacts {
     input: Omit<ArtifactsListInput, "instanceId">,
   ) => Effect.Effect<ArtifactsListResult, ArtifactsRequestError>;
   readonly read: (artifactId: string) => Effect.Effect<ArtifactContent, ArtifactsRequestError>;
+  readonly preview: (artifactId: string) => Effect.Effect<ArtifactPreview, ArtifactsRequestError>;
 }
 
 export interface ProviderInstance {

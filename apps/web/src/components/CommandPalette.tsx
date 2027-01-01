@@ -67,6 +67,7 @@ import {
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
+  ShapesIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
@@ -130,6 +131,7 @@ import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
+import { useArtifactsSupported } from "~/state/artifacts";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentQuery } from "../state/query";
@@ -615,6 +617,7 @@ function OpenCommandPaletteDialog(props: {
       )
     : undefined;
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
+  const artifactsSupported = useArtifactsSupported();
   const serverConfigs = useServerConfigs();
   const activeThreadServerConfig = serverConfigs.get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
@@ -2084,6 +2087,19 @@ function OpenCommandPaletteDialog(props: {
       icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/issues", search: readIssueListPreferences() });
+      },
+    });
+  }
+
+  if (artifactsSupported) {
+    actionItems.push({
+      kind: "action",
+      value: "action:artifacts",
+      searchTerms: ["artifacts", "artifact", "claude", "pages", "documents"],
+      title: gt`Open artifacts`,
+      icon: <ShapesIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/artifacts" });
       },
     });
   }

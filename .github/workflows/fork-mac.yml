@@ -28,15 +28,17 @@ jobs:
   dmg:
     if: github.repository != 'pingdotgg/t3code'
     name: DMG ${{ matrix.arch }}
-    runs-on: macos-26
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: arm64
+            runner: macos-26
             rust_target: aarch64-apple-darwin
           - arch: x64
+            runner: macos-26-intel # preparing the app under Rosetta hits a 2 minute limit
             rust_target: x86_64-apple-darwin
     steps:
       - name: Checkout
@@ -49,13 +51,6 @@ jobs:
 
       - name: Setup Rust
         run: rustup target add ${{ matrix.rust_target }}
-
-      - name: Ensure Rosetta for x64 bytecode generation
-        if: matrix.arch == 'x64'
-        run: |
-          if ! /usr/bin/arch -x86_64 /usr/bin/true; then
-            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-          fi
 
       - id: identity
         name: Set the fork's version and identity
@@ -88,11 +83,9 @@ jobs:
           app="$(ls -d "$mount"/*.app)"
           codesign --verify --deep --strict "$app"
           test ! -e "$app/Contents/Resources/app-update.yml"
-          if [ "${{ matrix.arch }}" = arm64 ]; then
-            name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-            node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch" \
-              --executable "$app/Contents/MacOS/$name"
-          fi
+          name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch" \
+            --executable "$app/Contents/MacOS/$name"
 
       - name: Upload launch check output
         if: failure()
@@ -108,8 +101,10 @@ jobs:
           name: dmg-${{ matrix.arch }}
           path: release/*.dmg
 
+  # Runs even when one of the two builds failed, and publishes the other.
   publish:
     needs: dmg
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -122,7 +117,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: mac-${{ github.run_number }}
         run: |
-          gh release create "mac-${{ github.run_number }}" dmg/*.dmg --prerelease \
+          ls dmg/*.dmg
+          # A rerun of a failed build adds to the same release.
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --prerelease \
             --target "$GITHUB_SHA" --title "Mac ${{ github.run_number }}" \
             --notes "Unofficial build of T3 Code with Claude artifacts. arm64 is for Apple Silicon, x64 for Intel. Not notarized by Apple."
+          gh release upload "$TAG" dmg/*.dmg --clobber

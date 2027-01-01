@@ -61,7 +61,8 @@ else
 fi
 finish_rebase
 
-vp install
+# The pinned pnpm, without needing it or Vite+ installed on this machine.
+npx --yes "$(node -p 'require("./package.json").packageManager.split("+")[0]')" install
 (cd apps/mobile && node node_modules/gt/bin/main.js generate)
 vp fmt apps/mobile/src/i18n > /dev/null
 node fork/translate.mjs

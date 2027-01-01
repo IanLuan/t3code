@@ -84,9 +84,19 @@ jobs:
           codesign --verify --deep --strict "$app"
           test ! -e "$app/Contents/Resources/app-update.yml"
           name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          lipo -archs "$app/Contents/MacOS/$name" | grep -qx "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
-          # Every native module must be for the target, or the app breaks on that Mac.
-          find "$app" -name '*.node' -print0 | xargs -0 -n1 lipo -archs | sort | uniq -c
+          target="${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
+          # Everything native must be for the target, or the app breaks on that Mac. Some packages
+          # also carry Linux or Windows modules, which are never loaded here.
+          count=0
+          while IFS= read -r -d '' binary; do
+            case "$(file -b "$binary")" in Mach-O*) ;; *) echo "Not for macOS: ${binary#"$app"}"; continue ;; esac
+            case " $(lipo -archs "$binary") " in
+              *" $target "*) count=$((count + 1)) ;;
+              *) echo "::error::Wrong architecture: ${binary#"$app"}"; exit 1 ;;
+            esac
+          done < <(find "$app" -type f \( -name '*.node' -o -path "*/Contents/MacOS/$name" \) -print0)
+          echo "$count binaries for $target"
+          [ "$count" -gt 1 ]
           # An Intel Mac cannot run the arm64 app.
           [ "${{ matrix.arch }}" = x64 ] || exit 0
           node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch" \

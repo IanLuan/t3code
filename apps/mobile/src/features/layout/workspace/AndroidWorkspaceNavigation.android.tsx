@@ -3,6 +3,7 @@ import {
   selectedNavigationTab,
   visibleNavigationTabs,
 } from "./navigation-tab-order";
+import { useState } from "react";
 import { requireNativeView } from "expo";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { CommonActions, useNavigation } from "@react-navigation/native";
@@ -21,16 +22,21 @@ import { useToolbarLayout } from "../../../components/ui/useToolbarLayout";
 import { rootNavigationRef } from "../../../lib/rootNavigation";
 import { useWorkspaceConnectionState } from "../../../state/workspace";
 import { androidWorkspaceNavigationColors } from "./android-workspace-navigation-colors";
-import {
-  androidWorkspaceTabNavigationState,
-  type AndroidWorkspaceNavigationTab,
-} from "./android-workspace-tabs";
+import { androidWorkspaceTabNavigationState } from "./android-workspace-tabs";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useSoftKeyboardShowing } from "../../keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "./AndroidWorkspaceTabsProvider";
 import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
+import {
+  MORE_TAB,
+  MORE_TAB_TITLE,
+  compactNavigationTab,
+  compactNavigationTabs,
+  type CompactNavigationTab,
+} from "./more-tab";
+import { WorkspaceMoreMenu } from "./WorkspaceMoreMenu";
 import {
   FLOATING_TABS,
   floatingTabsBarWidth,
@@ -47,7 +53,7 @@ interface NativeNavigationProps extends ViewProps {
   readonly tabTitles: Readonly<Record<string, string>>;
   readonly expandedTabTitles: Readonly<Record<string, string>>;
   readonly newThreadTitle: string;
-  readonly selectedTab: AndroidWorkspaceNavigationTab;
+  readonly selectedTab: CompactNavigationTab;
   readonly dark: boolean;
   readonly textScale: number;
   readonly newEnabled: boolean;
@@ -61,7 +67,7 @@ interface NativeNavigationProps extends ViewProps {
   readonly actionColor: number;
   readonly actionContentColor: number;
   readonly onTabSelected: (
-    event: NativeSyntheticEvent<{ readonly tab: AndroidWorkspaceNavigationTab }>,
+    event: NativeSyntheticEvent<{ readonly tab: CompactNavigationTab }>,
   ) => void;
   readonly onNewThread: () => void;
   readonly onOverlayChange: (event: NativeSyntheticEvent<{ readonly overlay: boolean }>) => void;
@@ -71,6 +77,7 @@ const TAB_TITLES = {
   ...NAVIGATION_TAB_LABELS,
   threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
   settings: msg("Settings"),
+  [MORE_TAB]: MORE_TAB_TITLE,
 };
 
 const NativeNavigation = requireNativeView<NativeNavigationProps>("T3WorkspaceNavigation");
@@ -107,7 +114,9 @@ export function AndroidWorkspaceNavigation(props: {
   const window = useWindowDimensions();
   const rail = Boolean(props.rail);
   const floating = !rail && Boolean(props.floating);
-  const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
+  const allTabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
+  const tabs = rail ? allTabs : compactNavigationTabs(allTabs);
+  const [moreOpen, setMoreOpen] = useState(false);
   const { containerColor, indicatorColor, selectedColor, unselectedColor } =
     androidWorkspaceNavigationColors(colors, rail, floating);
   const selectedTab = selectedNavigationTab(
@@ -141,7 +150,7 @@ export function AndroidWorkspaceNavigation(props: {
         tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
         expandedTabTitles={{ pullRequests: gt`Pull requests` }}
         newThreadTitle={gt`New thread`}
-        selectedTab={selectedTab}
+        selectedTab={rail ? selectedTab : compactNavigationTab(selectedTab)}
         dark={themeAppearance === "dark"}
         textScale={scale}
         newEnabled={connectionState.hasConnections}
@@ -157,6 +166,10 @@ export function AndroidWorkspaceNavigation(props: {
         onTabSelected={(event) => {
           Keyboard.dismiss();
           const tab = event.nativeEvent.tab;
+          if (tab === MORE_TAB) {
+            setMoreOpen(true);
+            return;
+          }
           if (tab !== "settings") workspace.dispatch({ type: "select", tab });
           // Reset the root stack even when a nested settings navigator has focus.
           // The provider renders inside the root stack's layout, so the container's root state is
@@ -194,6 +207,14 @@ export function AndroidWorkspaceNavigation(props: {
               : { height: 80 * Math.max(1, scale) }
         }
       />
+      {moreOpen && !rail ? (
+        <WorkspaceMoreMenu
+          tabCount={tabs.length}
+          selected={root?.settingsOpen ? "settings" : workspace.state.selectedTab}
+          onSelect={props.onSelect}
+          onClose={() => setMoreOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }

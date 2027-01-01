@@ -262,6 +262,8 @@
     "./diff-count": "./src/diffCount.ts",
     "./word-diff-coverage": "./src/wordDiffCoverage.ts",
     "./mcp-apps": "./src/mcpApps/host.ts",
+    "./artifacts": "./src/artifacts.ts",
+    "./state/artifacts": "./src/state/artifacts.ts",
     "./state/mcp-apps": "./src/state/mcpApps.ts",
     "./source-control-clients": "./src/sourceControlClients.ts",
     "./pull-request-stack": "./src/pullRequestStack.ts",

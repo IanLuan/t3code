@@ -1,10 +1,10 @@
 name: Fork Android APK
 
-# Builds this fork's Android app. Every push to `artifacts` that touches the app publishes an
+# Builds this fork's Android app. Every push to `main` that touches the app publishes an
 # APK as a prerelease; the same signing key each time lets it install over the last one.
 on:
   push:
-    branches: [artifacts]
+    branches: [main]
     paths:
       - apps/mobile/**
       - packages/**
@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: write
     env:
-      APP_VARIANT: preview
+      APP_VARIANT: production
       T3CODE_FORK_BUILD: "1"
       T3CODE_FORK_VERSION_CODE: ${{ github.run_number }}
       T3CODE_MOBILE_UPDATES_ENABLED: "0"
@@ -103,7 +103,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           base="$(cat fork/base)"
-          apk="t3-artefatos-$base-${{ github.run_number }}.apk"
+          apk="t3-code-$base-${{ github.run_number }}.apk"
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs "$apk"
           # The token may only tag the tip of the branch when the commits change workflows.

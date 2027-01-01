@@ -1,6 +1,6 @@
 # T3 Code com artefatos do Claude
 
-Fork pessoal e não oficial do [T3 Code](https://github.com/pingdotgg/t3code). A branch `artifacts`
+Fork pessoal e não oficial do [T3 Code](https://github.com/pingdotgg/t3code). A branch `main`
 é sempre uma versão estável do T3 Code mais os commits deste fork.
 
 ## Atualizar para uma versão nova
@@ -8,7 +8,7 @@ Fork pessoal e não oficial do [T3 Code](https://github.com/pingdotgg/t3code). A
 ```bash
 fork/update.sh            # última versão estável
 fork/update.sh --resume   # depois de resolver um conflito
-git push --force-with-lease origin artifacts
+git push --force-with-lease origin main
 ```
 
 O script guarda o estado anterior em `backup/…`, refaz os commits sobre a versão nova, regenera as
@@ -25,6 +25,8 @@ Quase tudo fica em arquivos próprios, que não dão conflito:
 - Web e desktop: `apps/web/src/components/artifacts/`, `ThreadArtifactsPanel.tsx`,
   `artifactSurface.ts` e `src/state/artifacts.ts`
 - Android: `apps/mobile/src/features/artifacts/`, `more-tab.ts` e `WorkspaceMoreMenu.tsx`
+- Uso e artefatos dentro da thread: `ThreadUsageSheet.tsx`, `ThreadArtifactsSheet.tsx`,
+  `GaugeButton.tsx`, `useThreadLimits.ts` e o menu em `ThreadHeader.tsx`
 - Identidade do app Android: `apps/mobile/fork.config.ts`
 - Traduções: `fork/translations.pt-BR.json`. Não edite os textos do fork nos catálogos.
 

@@ -1,10 +1,10 @@
 name: Fork Mac app
 
-# Builds this fork's Mac app. Every push to `artifacts` that touches it publishes a DMG as a
+# Builds this fork's Mac app. Every push to `main` that touches it publishes a DMG as a
 # prerelease. It has its own name and bundle ID, so it installs next to the official app.
 on:
   push:
-    branches: [artifacts]
+    branches: [main]
     paths:
       - apps/desktop/**
       - apps/server/**

@@ -9,7 +9,7 @@ export function withFork(config: ExpoConfig): ExpoConfig {
   const { intentFilters: _officialLinks, ...android } = config.android ?? {};
   return {
     ...config,
-    name: "T3 Artefatos",
+    name: "T3 Code",
     scheme: "t3artefatos",
     updates: { enabled: false },
     android: {

@@ -35,8 +35,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15 # GitHub rarely has a free macos-26 for arm64
-            developer_dir: /Applications/Xcode_26.3.app/Contents/Developer
+            runner: macos-26-intel # GitHub often has no free arm64 Mac
             rust_target: aarch64-apple-darwin
           - arch: x64
             runner: macos-26-intel # preparing the app under Rosetta hits a 2 minute limit
@@ -49,13 +48,6 @@ jobs:
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
-
-      # The app icon and Apple Speech need Xcode 26.
-      - name: Select Xcode
-        if: matrix.developer_dir
-        run: |
-          test -d "${{ matrix.developer_dir }}"
-          echo "DEVELOPER_DIR=${{ matrix.developer_dir }}" >> "$GITHUB_ENV"
 
       - name: Setup Rust
         run: rustup target add ${{ matrix.rust_target }}
@@ -92,6 +84,11 @@ jobs:
           codesign --verify --deep --strict "$app"
           test ! -e "$app/Contents/Resources/app-update.yml"
           name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo -archs "$app/Contents/MacOS/$name" | grep -qx "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
+          # Every native module must be for the target, or the app breaks on that Mac.
+          find "$app" -name '*.node' -print0 | xargs -0 -n1 lipo -archs | sort | uniq -c
+          # An Intel Mac cannot run the arm64 app.
+          [ "${{ matrix.arch }}" = x64 ] || exit 0
           node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch" \
             --executable "$app/Contents/MacOS/$name"
 

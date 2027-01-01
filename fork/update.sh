@@ -70,9 +70,10 @@ done
 vp fmt apps/{mobile,web}/src/i18n > /dev/null
 node fork/translate.mjs
 vp fmt apps/{mobile,web}/src/i18n > /dev/null
+echo "$target" > fork/base # the fork on GitHub has no upstream tags
 if [ -n "$(git status --porcelain)" ]; then
-  git add -- apps/{mobile,web}/src/i18n apps/web/src/routeTree.gen.ts
-  git commit --quiet --no-verify -m "chore(fork): regenerate translations and routes for $target"
+  git add -- fork/base apps/{mobile,web}/src/i18n apps/web/src/routeTree.gen.ts
+  git commit --quiet --no-verify -m "chore(fork): update base, translations and routes to $target"
 fi
 
 fork/check.sh "$target"

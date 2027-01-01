@@ -41,8 +41,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          fetch-depth: 0
 
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
@@ -62,7 +60,7 @@ jobs:
       - id: identity
         name: Set the fork's version and identity
         run: |
-          base="$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-*')"
+          base="$(cat fork/base)"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           node scripts/update-release-package-versions.ts "${base#v}"
           jq '.productName = "T3 Code Artefatos"' apps/desktop/package.json > "$RUNNER_TEMP/package.json"

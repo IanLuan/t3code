@@ -72,6 +72,7 @@ import {
   mergeClaudeProcessEnvironment,
   resolveClaudeHomePath,
 } from "./ClaudeHome.ts";
+import { makeClaudeArtifacts } from "../ClaudeArtifacts.ts";
 import { makeClaudeAuth } from "../ClaudeAuth.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeClaudeMaintenanceResolution } from "./ClaudeMaintenance.ts";
@@ -453,12 +454,20 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     );
     readCurrentSnapshot = snapshot.getSnapshot;
 
+    const artifacts = yield* makeClaudeArtifacts({
+      instanceId,
+      settings: effectiveConfig,
+      environment: processEnv,
+      cwd: stateDir,
+    });
+
     const auth = yield* makeClaudeAuth({
       instanceId,
       credentialKey: continuationGroupKey,
       binaryPath: effectiveConfig.binaryPath,
       environment: yield* makeClaudeEnvironment(effectiveConfig, processEnv),
       onChanged: Cache.invalidateAll(capabilitiesProbeCache).pipe(
+        Effect.andThen(artifacts.restart),
         Effect.andThen(snapshot.refresh),
         Effect.ignore,
       ),
@@ -584,6 +593,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       textGeneration,
       investigatesCheckout: true,
       consumeResetCredit,
+      artifacts,
       auth,
     } satisfies ProviderInstance;
   }),

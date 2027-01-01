@@ -10,6 +10,12 @@ import type {
   ResolvedProviderInstanceEnvironment,
   ProviderInstanceId,
 } from "@t3tools/contracts/providerInstance";
+import type {
+  ArtifactContent,
+  ArtifactsListInput,
+  ArtifactsListResult,
+  ArtifactsRequestError,
+} from "@t3tools/contracts/artifacts";
 import type { ProviderConsumeResetCreditOutcome } from "@t3tools/contracts/providerUsageLimits";
 import type {
   ProviderRuntimeModeLimit,
@@ -44,6 +50,14 @@ export type ProviderWorkspaceSnapshot = ServerProvider &
     /** The directory's catalog could not be read, so keep the models found before. */
     readonly workspaceModelsPending?: boolean;
   };
+
+/** Pages the account keeps with the provider, outside any thread. */
+export interface ProviderArtifacts {
+  readonly list: (
+    input: Omit<ArtifactsListInput, "instanceId">,
+  ) => Effect.Effect<ArtifactsListResult, ArtifactsRequestError>;
+  readonly read: (artifactId: string) => Effect.Effect<ArtifactContent, ArtifactsRequestError>;
+}
 
 export interface ProviderInstance {
   readonly instanceId: ProviderInstanceId;
@@ -83,6 +97,7 @@ export interface ProviderInstance {
   readonly textGeneration: ProviderTextGeneration;
   /** Its text generation can investigate a checkout read-only, which review guides need. */
   readonly investigatesCheckout?: boolean;
+  readonly artifacts?: ProviderArtifacts;
   readonly auth?: ProviderAuthController;
   /** When the login's allowance is narrower than the session credential binding. */
   readonly usageLimitKey?: string;

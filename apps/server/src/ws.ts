@@ -5,6 +5,7 @@ import {
   type AcpRegistrySetProviderInput,
 } from "@t3tools/contracts/acpRegistry";
 import { AgentToolsListError } from "@t3tools/contracts/agentTools";
+import { ArtifactsRequestError } from "@t3tools/contracts/artifacts";
 import type { ApplicationStoredEvent } from "@t3tools/contracts/applicationEvent";
 import {
   AssetWorkspaceContextNotFoundError,
@@ -92,7 +93,7 @@ import {
   ProjectMutationError,
 } from "@t3tools/contracts/project";
 import { ProviderUploadFeedbackError } from "@t3tools/contracts/provider";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
 import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
 import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
@@ -3508,6 +3509,16 @@ const layerWsRpc = (
         const portDiscovery = yield* PortScanner.PortDiscovery;
         const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
         const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
+        const requireArtifacts = (instanceId: ProviderInstanceId) =>
+          providerInstances
+            .getInstance(instanceId)
+            .pipe(
+              Effect.flatMap((instance) =>
+                instance?.enabled && instance.artifacts
+                  ? Effect.succeed(instance.artifacts)
+                  : Effect.fail(new ArtifactsRequestError({ instanceId, reason: "unsupported" })),
+              ),
+            );
         const acpRegistryCatalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
         const acpRegistryRuntimeCoordinator =
           yield* AcpRegistryRuntimeCoordinator.AcpRegistryRuntimeCoordinator;
@@ -4227,6 +4238,10 @@ const layerWsRpc = (
               }),
             };
           }),
+          [WS_METHODS.artifactsList]: ({ instanceId, ...input }) =>
+            requireArtifacts(instanceId).pipe(Effect.flatMap(({ list }) => list(input))),
+          [WS_METHODS.artifactsRead]: ({ instanceId, artifactId }) =>
+            requireArtifacts(instanceId).pipe(Effect.flatMap(({ read }) => read(artifactId))),
           [WS_METHODS.mcpAppsCallTool]: (input) => mcpAppRequests.callTool(input),
           [WS_METHODS.mcpAppsToolInfo]: (input) => mcpAppRequests.toolInfo(input),
           [WS_METHODS.mcpAppsUpdateModelContext]: (input) =>

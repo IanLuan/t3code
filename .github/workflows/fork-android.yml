@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fork-android
+  group: fork-android-apk
   cancel-in-progress: true
 
 jobs:
@@ -62,6 +62,11 @@ jobs:
             ~/.gradle/wrapper
           key: fork-gradle-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: fork-gradle-
+
+      # Upstream's public identifiers for source builds. Only sign-in by email code works: the
+      # other methods return to an app ID that T3 Connect has to know.
+      - name: Enable T3 Connect
+        run: cp .env.example .env
 
       - name: Generate the Android project
         working-directory: apps/mobile

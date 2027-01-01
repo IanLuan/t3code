@@ -31,6 +31,13 @@ Nos arquivos do T3 Code só há ligações curtas. Para ver quais são:
 O servidor lê os artefatos por uma interface interna do Claude Code. Se a lista parar de funcionar
 depois de uma atualização do Claude Code, comece por `ClaudeArtifacts.ts`.
 
+## T3 Connect
+
+O build copia `.env.example` para `.env`, que é o que liga o T3 Connect em versões compiladas do
+código. No app Android, entre com **e-mail e código**: Google, GitHub, Apple e Microsoft não voltam
+para este app. O servidor modificado também precisa desse `.env` ao ser compilado, senão a máquina
+perde o T3 Connect.
+
 ## Assinatura do APK
 
 O Android só atualiza um app assinado com a mesma chave. Ela fica nos segredos

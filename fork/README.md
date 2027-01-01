@@ -43,7 +43,7 @@ perde o T3 Connect.
 
 ## App de Mac
 
-`.github/workflows/fork-mac.yml` gera o DMG com nome (`T3 Code Artefatos`) e identificador próprios,
+`.github/workflows/fork-mac.yml` gera o DMG com nome (`T3 Code`) e identificador próprios,
 para ficar ao lado do app oficial. Os dois usam os mesmos dados em `~/.t3`: abra um de cada vez. Ele
 não se atualiza sozinho e não é notarizado pela Apple.
 

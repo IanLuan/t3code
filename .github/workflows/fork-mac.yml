@@ -63,7 +63,7 @@ jobs:
           base="$(cat fork/base)"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           node scripts/update-release-package-versions.ts "${base#v}"
-          jq '.productName = "T3 Code Artefatos"' apps/desktop/package.json > "$RUNNER_TEMP/package.json"
+          jq '.productName = "T3 Code"' apps/desktop/package.json > "$RUNNER_TEMP/package.json"
           mv "$RUNNER_TEMP/package.json" apps/desktop/package.json
           sed -i '' 's/^const DESKTOP_APP_ID = .*/const DESKTOP_APP_ID = "com.ianluan.t3code.artefatos";/' scripts/build-desktop-artifact.ts
           grep -q '^const DESKTOP_APP_ID = "com.ianluan.t3code.artefatos";$' scripts/build-desktop-artifact.ts

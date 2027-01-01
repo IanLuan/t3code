@@ -1,0 +1,38 @@
+# T3 Code com artefatos do Claude
+
+Fork pessoal e não oficial do [T3 Code](https://github.com/pingdotgg/t3code). A branch `artifacts`
+é sempre uma versão estável do T3 Code mais os commits deste fork.
+
+## Atualizar para uma versão nova
+
+```bash
+fork/update.sh            # última versão estável
+fork/update.sh --resume   # depois de resolver um conflito
+git push --force-with-lease origin artifacts
+```
+
+O script guarda o estado anterior em `backup/…`, refaz os commits sobre a versão nova, regenera as
+traduções e roda `fork/check.sh`. Ele não envia nem instala nada. O push gera um APK novo nas
+releases do GitHub.
+
+## Onde o fork mexe
+
+Quase tudo fica em arquivos próprios, que não dão conflito:
+
+- Servidor: `apps/server/src/provider/ClaudeArtifacts.ts`, `packages/contracts/src/artifacts.ts`
+- Lógica dos apps: `packages/client-runtime/src/artifacts.ts` e `src/state/artifacts.ts`
+- Android: `apps/mobile/src/features/artifacts/`, `more-tab.ts` e `WorkspaceMoreMenu.tsx`
+- Identidade do app Android: `apps/mobile/fork.config.ts`
+- Traduções: `fork/translations.pt-BR.json`. Não edite os textos do fork nos catálogos.
+
+Nos arquivos do T3 Code só há ligações curtas. Para ver quais são:
+`git diff --stat --diff-filter=M <versão>`.
+
+O servidor lê os artefatos por uma interface interna do Claude Code. Se a lista parar de funcionar
+depois de uma atualização do Claude Code, comece por `ClaudeArtifacts.ts`.
+
+## Assinatura do APK
+
+O Android só atualiza um app assinado com a mesma chave. Ela fica nos segredos
+`FORK_ANDROID_KEYSTORE_BASE64` (PKCS12, alias `fork`) e `FORK_ANDROID_KEYSTORE_PASSWORD` do
+repositório. Guarde uma cópia: sem ela, é preciso desinstalar o app antes de instalar outro.

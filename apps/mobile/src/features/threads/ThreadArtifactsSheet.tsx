@@ -15,6 +15,7 @@ import { SheetHeader } from "../../components/ui/SheetHeader";
 import { artifactEnvironment, useArtifactEnvironments } from "../../state/artifacts";
 import { useEnvironmentQuery } from "../../state/query";
 import { useOpenArtifact } from "../artifacts/useOpenArtifact";
+import { NAVIGATION_TAB_ICONS } from "../layout/workspace/navigation-tabs";
 
 /** Claude artifacts made, changed or linked in the thread. The one touched last comes first. */
 export function ThreadArtifactsSheet({
@@ -69,7 +70,7 @@ export function ThreadArtifactsSheet({
               {data.artifacts.map((artifact) => (
                 <ListActionRow
                   key={artifact.id}
-                  icon="square.grid.2x2"
+                  icon={NAVIGATION_TAB_ICONS.artifacts}
                   label={artifact.title ?? gt`Untitled`}
                   loading={artifact.id === openingId}
                   onPress={() => void open(artifact)}

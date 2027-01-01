@@ -146,6 +146,7 @@ import IconTextDecrease from "@tabler/icons-react-native/IconTextDecrease";
 import IconTextIncrease from "@tabler/icons-react-native/IconTextIncrease";
 import IconTool from "@tabler/icons-react-native/IconTool";
 import IconTrash from "@tabler/icons-react-native/IconTrash";
+import IconTriangleSquareCircle from "@tabler/icons-react-native/IconTriangleSquareCircle";
 import IconTypography from "@tabler/icons-react-native/IconTypography";
 import IconLetterCase from "@tabler/icons-react-native/IconLetterCase";
 import IconDownload from "@tabler/icons-react-native/IconDownload";
@@ -303,6 +304,7 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "slider.horizontal.3": IconAdjustmentsHorizontal,
   "square.and.arrow.up": IconShare,
   "square.and.pencil": IconEdit,
+  "square.on.circle": IconTriangleSquareCircle,
   "square.on.square": IconCopy,
   "square.grid.2x2": IconApps,
   "square.split.2x1": IconLayoutColumns,

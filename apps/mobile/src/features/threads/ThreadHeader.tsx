@@ -42,6 +42,7 @@ import {
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
+import { NAVIGATION_TAB_ICONS } from "../layout/workspace/navigation-tabs";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import {
   threadTerminalMenu,
@@ -172,7 +173,7 @@ export function ThreadHeader(props: {
       threadItems.push({
         id: "thread-artifacts",
         title: gt({ context: "screen title, list of Claude artifacts" })`Artifacts`,
-        icon: "square.grid.2x2",
+        icon: NAVIGATION_TAB_ICONS.artifacts,
         onPress: () => navigation.navigate("ThreadArtifacts", target),
       });
     }

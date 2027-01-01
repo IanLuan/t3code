@@ -28,7 +28,7 @@ if [ ! -d "$official" ]; then
   mv "$official.partial" "$official"
 fi
 
-rm -rf "$live"/{t3,client}.{new,previous}
+rm -rf "$live"/{t3,client}.{new,previous,failed}
 cp -a "$source/t3" "$live/t3.new"
 cp -a "$source/client" "$live/client.new"
 

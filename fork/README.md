@@ -52,6 +52,10 @@ não se atualiza sozinho e não é notarizado pela Apple.
 `fork/server.sh <pasta>` compila o servidor desta máquina sobre uma cópia do runtime oficial da mesma
 versão. Ele não instala nada.
 
+`fork/install-server.sh <pasta>` instala e reinicia o T3 Code, interrompendo as conversas em
+andamento. Os arquivos oficiais ficam em `~/.local/share/t3code-fork`, e `--restore` volta para eles.
+Atualizar o T3 Code pelo próprio app instala a versão oficial, sem os artefatos.
+
 ## Assinatura do APK
 
 O Android só atualiza um app assinado com a mesma chave. Ela fica nos segredos

@@ -1,0 +1,130 @@
+name: Fork Mac app
+
+# Builds this fork's Mac app. Every push to `artifacts` that touches it publishes a DMG as a
+# prerelease. It has its own name and bundle ID, so it installs next to the official app.
+on:
+  push:
+    branches: [artifacts]
+    paths:
+      - apps/desktop/**
+      - apps/server/**
+      - apps/web/**
+      - native/**
+      - packages/**
+      - patches/**
+      - scripts/**
+      - pnpm-lock.yaml
+      - .github/workflows/fork-mac.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-mac-app
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    if: github.repository != 'pingdotgg/t3code'
+    name: DMG ${{ matrix.arch }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            rust_target: aarch64-apple-darwin
+          - arch: x64
+            rust_target: x86_64-apple-darwin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+
+      - name: Setup Rust
+        run: rustup target add ${{ matrix.rust_target }}
+
+      - name: Ensure Rosetta for x64 bytecode generation
+        if: matrix.arch == 'x64'
+        run: |
+          if ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - id: identity
+        name: Set the fork's version and identity
+        run: |
+          base="$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-*')"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          node scripts/update-release-package-versions.ts "${base#v}"
+          jq '.productName = "T3 Code Artefatos"' apps/desktop/package.json > "$RUNNER_TEMP/package.json"
+          mv "$RUNNER_TEMP/package.json" apps/desktop/package.json
+          sed -i '' 's/^const DESKTOP_APP_ID = .*/const DESKTOP_APP_ID = "com.ianluan.t3code.artefatos";/' scripts/build-desktop-artifact.ts
+          grep -q '^const DESKTOP_APP_ID = "com.ianluan.t3code.artefatos";$' scripts/build-desktop-artifact.ts
+          # Upstream's public identifiers for source builds: they turn T3 Connect on.
+          cp .env.example .env
+
+      # Without GITHUB_REPOSITORY the app gets no update feed, so it never replaces itself.
+      - name: Build the DMG
+        env:
+          NODE_OPTIONS: --max-old-space-size=5120
+          VERSION: ${{ steps.identity.outputs.base }}
+        run: |
+          env -u GITHUB_REPOSITORY node scripts/build-desktop-artifact.ts \
+            --platform mac --target dmg --arch ${{ matrix.arch }} --build-version "${VERSION#v}" --verbose
+
+      - name: Check the app
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$(ls release/*.dmg)"
+          trap 'hdiutil detach "$mount" -force > /dev/null || true' EXIT
+          app="$(ls -d "$mount"/*.app)"
+          codesign --verify --deep --strict "$app"
+          test ! -e "$app/Contents/Resources/app-update.yml"
+          if [ "${{ matrix.arch }}" = arm64 ]; then
+            name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+            node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch" \
+              --executable "$app/Contents/MacOS/$name"
+          fi
+
+      - name: Upload launch check output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-${{ matrix.arch }}
+          path: ${{ runner.temp }}/launch
+          if-no-files-found: ignore
+
+      - name: Keep the DMG
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dmg-${{ matrix.arch }}
+          path: release/*.dmg
+
+  publish:
+    needs: dmg
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dmg-*
+          merge-multiple: true
+          path: dmg
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "mac-${{ github.run_number }}" dmg/*.dmg --prerelease \
+            --target "$GITHUB_SHA" --title "Mac ${{ github.run_number }}" \
+            --notes "Unofficial build of T3 Code with Claude artifacts. arm64 is for Apple Silicon, x64 for Intel. Not notarized by Apple."

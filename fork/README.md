@@ -12,8 +12,8 @@ git push --force-with-lease origin artifacts
 ```
 
 O script guarda o estado anterior em `backup/…`, refaz os commits sobre a versão nova, regenera as
-traduções e roda `fork/check.sh`. Ele não envia nem instala nada. O push gera um APK novo nas
-releases do GitHub.
+traduções e roda `fork/check.sh`. Ele não envia nem instala nada. O push gera um APK e
+um app de Mac novos nas releases do GitHub.
 
 ## Onde o fork mexe
 
@@ -40,6 +40,17 @@ O build copia `.env.example` para `.env`, que é o que liga o T3 Connect em vers
 código. No app Android, entre com **e-mail e código**: Google, GitHub, Apple e Microsoft não voltam
 para este app. O servidor modificado também precisa desse `.env` ao ser compilado, senão a máquina
 perde o T3 Connect.
+
+## App de Mac
+
+`.github/workflows/fork-mac.yml` gera o DMG com nome (`T3 Code Artefatos`) e identificador próprios,
+para ficar ao lado do app oficial. Os dois usam os mesmos dados em `~/.t3`: abra um de cada vez. Ele
+não se atualiza sozinho e não é notarizado pela Apple.
+
+## Servidor
+
+`fork/server.sh <pasta>` compila o servidor desta máquina sobre uma cópia do runtime oficial da mesma
+versão. Ele não instala nada.
 
 ## Assinatura do APK
 

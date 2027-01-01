@@ -121,7 +121,8 @@ jobs:
         run: |
           ls dmg/*.dmg
           # A rerun of a failed build adds to the same release.
+          # The token may only tag the tip of the branch when the commits change workflows.
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --prerelease \
-            --target "$GITHUB_SHA" --title "Mac ${{ github.run_number }}" \
-            --notes "Unofficial build of T3 Code with Claude artifacts. arm64 is for Apple Silicon, x64 for Intel. Not notarized by Apple."
+            --target "$GITHUB_REF_NAME" --title "Mac ${{ github.run_number }}" \
+            --notes "Unofficial build of T3 Code with Claude artifacts. arm64 is for Apple Silicon, x64 for Intel. Not notarized by Apple. Commit $GITHUB_SHA."
           gh release upload "$TAG" dmg/*.dmg --clobber

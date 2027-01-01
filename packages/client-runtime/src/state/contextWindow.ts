@@ -258,6 +258,21 @@ export function deriveLatestContextWindowSnapshot(
   return null;
 }
 
+/** The context the thread's active conversation fills, from its structure alone. */
+export function threadContextWindow(
+  projection: ThreadStructure | null,
+): ContextWindowSnapshot | null {
+  if (projection === null) return null;
+  const providerThread = projection.providerThreads.find(
+    (thread) => thread.id === projection.thread.activeProviderThreadId,
+  );
+  return deriveLatestContextWindowSnapshot(
+    projection.visibleTurnItems,
+    latestProviderTurnTokenUsage(keptProviderTurns(projection), projection, providerThread),
+    providerThread,
+  );
+}
+
 export function hasDismissedResumeCompaction(
   activities: ReadonlyArray<{ readonly kind: string; readonly payload: unknown }>,
 ): boolean {

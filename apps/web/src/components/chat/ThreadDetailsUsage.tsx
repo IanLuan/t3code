@@ -52,7 +52,7 @@ import {
   poolSources,
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
-} from "./ThreadDetailsUsage.logic";
+} from "@t3tools/client-runtime/thread-limits";
 
 const LegacyCollapsedLimitGroups = Schema.Array(Schema.String);
 const isLegacyCollapsed = Schema.is(LegacyCollapsedLimitGroups);

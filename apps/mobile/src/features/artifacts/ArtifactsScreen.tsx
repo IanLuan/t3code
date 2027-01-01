@@ -5,10 +5,9 @@ import {
   type ArtifactSource,
   type ArtifactsUnavailableReason,
 } from "@t3tools/client-runtime/artifacts";
-import type { ArtifactsListResult, ArtifactSummary } from "@t3tools/contracts/artifacts";
-import { useNavigation } from "@react-navigation/native";
+import type { ArtifactsListResult } from "@t3tools/contracts/artifacts";
 import { msg, useGT, useMessages } from "gt-react-native";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Keyboard, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,14 +23,13 @@ import { artifactEnvironment, useArtifactEnvironments } from "../../state/artifa
 import { useDebouncedValue } from "../../state/queries";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ArtifactCard } from "./ArtifactCard";
-import { openArtifactOnClaude } from "./openArtifactOnClaude";
+import { useOpenArtifact } from "./useOpenArtifact";
 
 const PAGE_SIZE = 50;
 
@@ -133,7 +131,6 @@ export function ArtifactsScreen() {
 
 function ArtifactList(props: { readonly source: ArtifactSource; readonly query: string }) {
   const gt = useGT();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const workspace = useWorkspaceTabControls();
   const { layout } = useAdaptiveWorkspaceLayout();
@@ -145,7 +142,6 @@ function ArtifactList(props: { readonly source: ArtifactSource; readonly query: 
   };
   const first = useEnvironmentQuery(artifactEnvironment.list({ environmentId, input }));
   const loadPage = useAtomCommand(artifactEnvironment.listMore, { reportFailure: false });
-  const read = useAtomQueryRunner(artifactEnvironment.read, { reportFailure: false });
   // Later pages belong to the first page they continue, so a refresh drops them.
   const [later, setLater] = useState<{
     readonly first: ArtifactsListResult;
@@ -170,30 +166,7 @@ function ArtifactList(props: { readonly source: ArtifactSource; readonly query: 
       setLater({ first: start, pages: [...pages.slice(1), result.value] });
   };
 
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  const latest = useRef<string | null>(null);
-  const open = async (artifact: ArtifactSummary) => {
-    latest.current = artifact.id;
-    if (artifact.typeTitle !== null) {
-      setOpeningId(null);
-      await openArtifactOnClaude(artifact.url);
-      return;
-    }
-    setOpeningId(artifact.id);
-    const result = await read({ environmentId, input: { instanceId, artifactId: artifact.id } });
-    // Another row was tapped while this one loaded.
-    if (latest.current !== artifact.id) return;
-    setOpeningId(null);
-    if (result._tag === "Success" && result.value.kind === "html") {
-      navigation.navigate("Artifact", {
-        environmentId,
-        instanceId,
-        artifactId: artifact.id,
-        title: artifact.title,
-        url: artifact.url,
-      });
-    } else await openArtifactOnClaude(artifact.url);
-  };
+  const { open, openingId } = useOpenArtifact(props.source);
 
   return (
     <LegendList

@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { artifactSources, type ArtifactSource } from "@t3tools/client-runtime/artifacts";
+import { threadArtifactSource, type ArtifactSource } from "@t3tools/client-runtime/artifacts";
 import { createArtifactEnvironmentAtoms } from "@t3tools/client-runtime/state/artifacts";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -51,8 +51,5 @@ export function useThreadArtifactSource(threadRef: ScopedThreadRef): ArtifactSou
     threadRef,
     (shell) => shell?.modelSelection.instanceId ?? null,
   );
-  const sources = artifactSources(environments).filter(
-    (source) => source.environmentId === threadRef.environmentId,
-  );
-  return sources.find((source) => source.instanceId === instanceId) ?? sources[0] ?? null;
+  return threadArtifactSource(environments, threadRef.environmentId, instanceId);
 }

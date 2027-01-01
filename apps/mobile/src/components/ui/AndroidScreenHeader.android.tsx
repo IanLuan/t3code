@@ -7,6 +7,8 @@ import { View } from "react-native";
 import type { AppSymbolName } from "./AppSymbol";
 import { NativeAppBar } from "./NativeAppBar.android";
 import { IconButton } from "./IconButton";
+import { GaugeButton } from "./GaugeButton";
+import type { AppBarGauge } from "./AppBar.types";
 import { AndroidAnchoredMenu } from "./AndroidAnchoredMenu.android";
 import { splitAndroidHeaderActions } from "./headerMenu.android";
 import { useScaledTextRole } from "../../features/settings/appearance/useScaledTextRole";
@@ -17,6 +19,7 @@ import { RoutedFormSheetContext } from "./RoutedFormSheetContext";
 export interface AndroidHeaderAction {
   readonly accessibilityLabel: string;
   readonly icon: AppSymbolName;
+  readonly gauge?: AppBarGauge;
   readonly onPress: () => void;
   readonly disabled?: boolean;
   readonly loading?: boolean;
@@ -148,6 +151,14 @@ export function AndroidScreenHeader(props: {
                   >
                     <AppActivityIndicator colorClassName="accent-header-foreground" />
                   </View>
+                ) : action.gauge ? (
+                  <GaugeButton
+                    // Its label carries the level, so it cannot be the key.
+                    key="gauge"
+                    accessibilityLabel={action.accessibilityLabel}
+                    gauge={action.gauge}
+                    onPress={action.onPress}
+                  />
                 ) : (
                   <AndroidHeaderIconButton
                     key={action.accessibilityLabel}

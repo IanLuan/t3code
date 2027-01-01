@@ -5,15 +5,33 @@ import * as NodeFS from "node:fs";
 const read = (path) => JSON.parse(NodeFS.readFileSync(new URL(path, import.meta.url), "utf8"));
 const translations = read("./translations.pt-BR.json");
 const used = new Set();
+// A message with values is a list: "{used} tokens" here is [["used"], " tokens"] in a catalog.
+const asText = (source) =>
+  typeof source === "string"
+    ? source
+    : Array.isArray(source) &&
+        source.every(
+          (part) => typeof part === "string" || (Array.isArray(part) && part.length === 1),
+        )
+      ? source.map((part) => (typeof part === "string" ? part : `{${part[0]}}`)).join("")
+      : null;
+const asMessage = (text) =>
+  text
+    .split(/(\{\w+\})/)
+    .filter((part) => part !== "")
+    .map((part) => (/^\{\w+\}$/.test(part) ? [part.slice(1, -1)] : part));
 for (const app of ["mobile", "web"]) {
   const english = read(`../apps/${app}/src/i18n/translations/en.json`);
   const catalog = `../apps/${app}/src/i18n/translations/pt-BR.json`;
   const portuguese = read(catalog);
-  for (const [key, source] of Object.entries(english)) {
-    if (typeof source !== "string" || !Object.hasOwn(translations, source)) continue;
+  for (const [key, message] of Object.entries(english)) {
+    const source = asText(message);
+    if (source === null || !Object.hasOwn(translations, source)) continue;
     used.add(source);
     // Anything else is upstream's own translation.
-    if (portuguese[key] === source) portuguese[key] = translations[source];
+    if (asText(portuguese[key]) !== source) continue;
+    portuguese[key] =
+      typeof message === "string" ? translations[source] : asMessage(translations[source]);
   }
   NodeFS.writeFileSync(
     new URL(catalog, import.meta.url),

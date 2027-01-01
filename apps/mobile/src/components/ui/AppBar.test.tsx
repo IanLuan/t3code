@@ -30,6 +30,7 @@ vi.mock("./Toolbar", () => {
 });
 vi.mock("./AppActivityIndicator", () => ({ AppActivityIndicator: () => null }));
 vi.mock("./nativeHeaderMenu.ios", () => ({ createNativeHeaderMenu: () => null }));
+vi.mock("./GaugeButton", () => ({ GaugeButton: () => null }));
 vi.mock("./ScreenHeaderButton", () => ({ ScreenHeaderButton: () => null }));
 vi.mock("./useControlTheme", () => ({ useControlTheme: () => ({ colors: {} }) }));
 vi.mock("../../native/NativeWorkspaceColumns", () => ({

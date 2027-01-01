@@ -1,6 +1,7 @@
 import { useGT, useLocale, useMessages } from "gt-react-native";
 import { iosThreadMenuTitle } from "@t3tools/client-runtime/mobile-thread-title";
 
+import { GaugeButton } from "./GaugeButton";
 import { Toolbar } from "./Toolbar";
 import { AppActivityIndicator } from "./AppActivityIndicator";
 import type {
@@ -293,8 +294,16 @@ export function AppBar(props: AppBarProps) {
       props.confirm ||
       closeInspector ? (
         <Toolbar placement="right">
-          {actions.map(({ loading, ...action }) =>
-            loading ? (
+          {actions.map(({ loading, gauge, ...action }) =>
+            gauge ? (
+              <Toolbar.Custom key="gauge">
+                <GaugeButton
+                  accessibilityLabel={action.accessibilityLabel}
+                  gauge={gauge}
+                  onPress={action.onPress}
+                />
+              </Toolbar.Custom>
+            ) : loading ? (
               <Toolbar.Custom key={action.accessibilityLabel}>
                 <View
                   accessibilityLabel={action.accessibilityLabel}

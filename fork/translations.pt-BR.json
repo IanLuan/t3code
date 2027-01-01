@@ -29,5 +29,19 @@
   "No results": "Nenhum resultado",
   "How to show artifacts": "Como mostrar os artefatos",
   "Grid": "Grade",
-  "List": "Lista"
+  "List": "Lista",
+  "Artifacts Claude makes in this thread appear here.": "Os artefatos que o Claude criar nesta thread aparecem aqui.",
+  "Usage. {limit}: {percent}% used": "Uso. {limit}: {percent}% usado",
+  "Usage. {limit}: {percent}% left": "Uso. {limit}: resta {percent}%",
+  "Refresh limits": "Atualizar limites",
+  "Context": "Contexto",
+  "The agent has not reported its context yet.": "O agente ainda não informou o contexto.",
+  "Plan limits": "Limites do plano",
+  "Plan limits · {provider}": "Limites do plano · {provider}",
+  "Could not refresh the limits.": "Não foi possível atualizar os limites.",
+  "Free": "Livre",
+  "Cached": "Em cache",
+  "Compacts automatically at": "Compacta automaticamente em",
+  "{used} of {max} tokens": "{used} de {max} tokens",
+  "Context window": "Janela de contexto"
 }

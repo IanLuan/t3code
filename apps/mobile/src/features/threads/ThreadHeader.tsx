@@ -10,10 +10,17 @@ import {
   threadTitleDeadline,
 } from "@t3tools/client-runtime/state/thread-list";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { threadArtifactSource } from "@t3tools/client-runtime/artifacts";
+import { headlineLimitWindow } from "@t3tools/client-runtime/thread-limits";
+import { remainingPercent, usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
+import { useNavigation } from "@react-navigation/native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import * as Dialog from "../../components/ui/Dialog";
+import { useArtifactEnvironments } from "../../state/artifacts";
+import { usageLimitsShowUsedAtom } from "../../state/preferences";
 import { serverEnvironment } from "../../state/server";
 import { shellEnvironment } from "../../state/shell";
 import {
@@ -23,6 +30,7 @@ import {
 } from "../../state/session";
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
+import { useThreadLimits } from "../usage/useThreadLimits";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -46,6 +54,8 @@ export function ThreadHeader(props: {
   readonly title: string;
   readonly subtitle: string;
   readonly subtitleAccent?: boolean;
+  /** What a saved thread runs on. Its usage and artifacts need it; a draft has neither. */
+  readonly modelSelection?: ModelSelection;
   readonly gitControls: ThreadGitControlsProps;
   readonly activityMenu?: AppBarMenu | null;
   readonly onReturnToThread?: () => void;
@@ -127,7 +137,46 @@ export function ThreadHeader(props: {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
+  const navigation = useNavigation();
+  const { modelSelection } = props;
+  const limit = headlineLimitWindow(useThreadLimits(environmentId, modelSelection ?? null).windows);
+  const showUsed = useAtomValue(usageLimitsShowUsedAtom) === true;
+  const { environments } = useArtifactEnvironments();
   const actions: AppBarAction[] = [];
+  const threadItems: AppBarMenuItem[] = [...(props.activityMenu?.items ?? [])];
+  if (modelSelection) {
+    const target = {
+      environmentId,
+      threadId: ThreadId.make(String(props.gitControls.threadId)),
+      instanceId: modelSelection.instanceId,
+    };
+    const left = limit && remainingPercent(limit);
+    const percent = left === null ? null : usageLimitDisplayPercent(left, showUsed);
+    actions.push({
+      accessibilityLabel:
+        limit === null || percent === null
+          ? gt`Usage`
+          : showUsed
+            ? gt`Usage. ${{ limit: limit.label }}: ${{ percent }}% used`
+            : gt`Usage. ${{ limit: limit.label }}: ${{ percent }}% left`,
+      icon: "chart.bar.xaxis",
+      ...(left === null || percent === null
+        ? {}
+        : {
+            gauge: { percent, tone: left <= 10 ? "danger" : left <= 30 ? "warning" : "normal" },
+          }),
+      separateBackground: false,
+      onPress: () => navigation.navigate("ThreadUsage", { ...target, model: modelSelection.model }),
+    });
+    if (threadArtifactSource(environments, environmentId, modelSelection.instanceId) !== null) {
+      threadItems.push({
+        id: "thread-artifacts",
+        title: gt({ context: "screen title, list of Claude artifacts" })`Artifacts`,
+        icon: "square.grid.2x2",
+        onPress: () => navigation.navigate("ThreadArtifacts", target),
+      });
+    }
+  }
   if (props.hasThreadCwd) {
     actions.push({
       accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
@@ -138,12 +187,21 @@ export function ThreadHeader(props: {
       onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
     });
   }
+  for (const submenu of [gitMenu, terminalMenu]) {
+    if (submenu === null) continue;
+    threadItems.push({
+      id: submenu.title,
+      title: submenu.title,
+      icon: typeof submenu.icon === "string" ? submenu.icon : submenu.icon.ios,
+      items: submenu.items,
+    });
+  }
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {
-    actions.push({
-      accessibilityLabel: gt`Open in ${{ editor: "Devin" }}`,
+    threadItems.push({
+      id: "open-in-devin",
+      title: gt`Open in ${{ editor: "Devin" }}`,
       icon: "desktopcomputer",
       subtitle: serverConfig.environment.label,
-      overflowOnly: true,
       disabled: !canOperate,
       onPress: async () => {
         if (!props.cwd || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope))
@@ -158,11 +216,17 @@ export function ThreadHeader(props: {
       },
     });
   }
-  const threadMenu =
-    gitMenu && props.activityMenu
-      ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
-      : (gitMenu ?? props.activityMenu);
-  const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
+  const menus: AppBarMenu[] =
+    threadItems.length > 0
+      ? [
+          {
+            title: gt`More actions`,
+            icon: "ellipsis",
+            separateBackground: false,
+            items: threadItems,
+          },
+        ]
+      : [];
 
   const bar = (
     <AppBar

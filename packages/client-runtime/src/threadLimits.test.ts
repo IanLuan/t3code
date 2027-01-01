@@ -7,7 +7,12 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { describe, expect, it } from "vite-plus/test";
 
-import { poolSources, resolveThreadDetailsLimits } from "./ThreadDetailsUsage.logic";
+import {
+  headlineLimitWindow,
+  poolSources,
+  resolveThreadDetailsLimits,
+  threadLimitWindows,
+} from "./threadLimits.ts";
 
 const now = Date.parse("2026-10-30T12:00:00.000Z");
 const checkedAt = "2026-10-30T11:59:00.000Z";
@@ -122,5 +127,19 @@ describe("resolveThreadDetailsLimits", () => {
       kind: "pool",
       rows: [{ label: "Session", left: 70, accounts: 1, from: { hubs: ["Hub"], signedIn: false } }],
     });
+  });
+});
+
+describe("threadLimitWindows", () => {
+  it("puts the session first in the header and hides limits that could not be read", () => {
+    const session = limitsAt(40).windows[0]!;
+    const weekly = { ...session, id: "seven_day", kind: "weekly" as const, label: "Weekly" };
+    const windows = threadLimitWindows(
+      { kind: "instance", limits: { checkedAt, windows: [weekly, session] } },
+      [],
+    );
+    expect(headlineLimitWindow(windows)?.id).toBe("five_hour");
+    expect(headlineLimitWindow([weekly])?.id).toBe("seven_day");
+    expect(threadLimitWindows({ kind: "instance", limits: unsupported }, [])).toEqual([]);
   });
 });

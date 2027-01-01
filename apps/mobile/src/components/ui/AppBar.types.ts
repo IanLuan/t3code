@@ -2,9 +2,18 @@ import type { ReactNode, RefObject } from "react";
 import type { ColorValue, TextInputInstance } from "react-native";
 import type { AppSymbolName } from "./AppSymbol";
 
+/** A level drawn in place of an action's icon: a ring around its number. */
+export interface AppBarGauge {
+  /** 0 to 100. */
+  readonly percent: number;
+  readonly tone: "normal" | "warning" | "danger";
+}
+
 export interface AppBarAction {
   readonly accessibilityLabel: string;
   readonly icon: AppSymbolName;
+  /** Drawn instead of the icon, which menus still use. */
+  readonly gauge?: AppBarGauge;
   readonly onPress: () => void;
   readonly disabled?: boolean;
   readonly loading?: boolean;

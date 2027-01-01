@@ -2,6 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   ServerProviderUsageLimits,
+  ServerProviderUsageWindow,
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts/providerUsageLimits";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -71,6 +72,43 @@ export function resolveThreadHttpQuotas(
       : [],
   );
 }
+
+/** Every limit the thread spends, one row each. Empty when its provider reports none it can read. */
+export function threadLimitWindows(
+  resolved: ThreadDetailsLimits | null,
+  quotas: ReturnType<typeof resolveThreadHttpQuotas>,
+): ReadonlyArray<ServerProviderUsageWindow> {
+  const own =
+    resolved === null
+      ? []
+      : resolved.kind === "pool"
+        ? resolved.windows.map((window): ServerProviderUsageWindow => {
+            const only = window.members.length === 1 ? window.members[0]?.window : undefined;
+            return {
+              // Accounts sharing a pool reset at different times, so only a lone one has a reset.
+              ...only,
+              id: window.id,
+              kind: window.kind,
+              label: window.label,
+              usedPercent: 100 - window.remainingPercent,
+            };
+          })
+        : limitsNotice(resolved.limits) === null
+          ? resolved.limits.windows
+          : [];
+  return [
+    ...own,
+    ...quotas.map(({ key, accountLabel, window }) => ({
+      ...window,
+      id: key,
+      label: `${accountLabel} · ${window.label}`,
+    })),
+  ];
+}
+
+/** The one limit to show when there is room for one: the session, which runs out first. */
+export const headlineLimitWindow = (windows: ReadonlyArray<ServerProviderUsageWindow>) =>
+  windows.find((window) => window.kind === "session") ?? windows[0] ?? null;
 
 export function nextPoolReset(window: LimitPoolWindow, now: number) {
   const pooled = window.members.length > 1;

@@ -48,6 +48,18 @@ export function artifactSources(
   });
 }
 
+/** The sign-in to read a thread's artifacts with: its own when it runs on Claude. */
+export function threadArtifactSource(
+  environments: ReadonlyArray<ArtifactEnvironment>,
+  environmentId: EnvironmentId,
+  instanceId: ProviderInstanceId | null,
+): ArtifactSource | null {
+  const sources = artifactSources(environments).filter(
+    (source) => source.environmentId === environmentId,
+  );
+  return sources.find((source) => source.instanceId === instanceId) ?? sources[0] ?? null;
+}
+
 export type ArtifactsUnavailableReason =
   | "no-environment"
   | "connecting"

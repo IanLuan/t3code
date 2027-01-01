@@ -2,6 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  artifactLinkId,
   artifactSources,
   artifactsUnavailableReason,
   type ArtifactEnvironment,
@@ -29,6 +30,17 @@ const claude = (instanceId: string, enabled = true) => ({
   instanceId,
   driver: "claudeAgent",
   enabled,
+});
+
+describe("artifactLinkId", () => {
+  it("finds the artifact a link opens and leaves every other link alone", () => {
+    const id = "0b6ff2a4-3d0e-4b7f-9a55-0c1d2e3f4a5b";
+    expect(artifactLinkId(`https://claude.ai/artifact/${id}`)).toBe(id);
+    expect(artifactLinkId(`https://claude.ai/code/artifact/${id}?v=2#top`)).toBe(id);
+    expect(artifactLinkId("https://claude.ai/artifact/abc")).toBeNull();
+    expect(artifactLinkId(`https://claude.ai/chat/${id}`)).toBeNull();
+    expect(artifactLinkId(`https://claude.ai.example.com/artifact/${id}`)).toBeNull();
+  });
 });
 
 describe("artifactSources", () => {

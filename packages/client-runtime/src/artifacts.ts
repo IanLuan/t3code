@@ -60,6 +60,12 @@ export function threadArtifactSource(
   return sources.find((source) => source.instanceId === instanceId) ?? sources[0] ?? null;
 }
 
+// Ids are UUIDs or about 22 characters; a shorter one is a placeholder such as `/artifact/abc`.
+const ARTIFACT_LINK = /^https:\/\/claude\.ai\/(?:code\/)?artifact\/([\w-]{16,})(?:[/?#]|$)/;
+
+/** What `artifacts.read` takes for a link to an artifact, or null for any other link. */
+export const artifactLinkId = (url: string): string | null => ARTIFACT_LINK.exec(url)?.[1] ?? null;
+
 export type ArtifactsUnavailableReason =
   | "no-environment"
   | "connecting"

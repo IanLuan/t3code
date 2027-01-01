@@ -6,6 +6,7 @@ import {
 } from "../lib/pullRequestNavigation";
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { useOpenArtifactLink } from "../features/artifacts/useOpenArtifactLink";
 import { useProjects, useThreadShell } from "../state/entities";
 import { tryOpenWebLink } from "../lib/openExternalUrl";
 import { appAtomRegistry } from "../state/atom-registry";
@@ -137,7 +138,13 @@ export function useOpenPullRequest(options?: {
   const projectId =
     options?.context?.projectId ?? first(routeContext?.projectId) ?? thread?.projectId;
   const navigateToPullRequest = useNavigateToPullRequest({ replace: options?.replace });
-  return (url: string) =>
+  const openArtifactLink = useOpenArtifactLink({
+    environmentId: environmentId ? EnvironmentId.make(environmentId) : null,
+    threadId: threadId ? ThreadId.make(threadId) : null,
+    instanceId: thread?.modelSelection.instanceId ?? null,
+  });
+  return async (url: string) =>
+    openArtifactLink(url) ||
     navigateToPullRequest(
       url,
       environmentId && projectId

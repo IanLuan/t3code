@@ -40,15 +40,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check the signing key
-        env:
-          KEYSTORE: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::error::Set FORK_ANDROID_KEYSTORE_BASE64 and FORK_ANDROID_KEYSTORE_PASSWORD. See fork/README.md."
-            exit 1
-          fi
-
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
 
@@ -76,24 +67,34 @@ jobs:
         working-directory: apps/mobile
         run: node_modules/.bin/expo prebuild --platform android --no-install
 
-      - name: Build the APK
+      - id: build
+        name: Build the APK
         working-directory: apps/mobile/android
         env:
           KEYSTORE: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.FORK_ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          keystore="$RUNNER_TEMP/fork.p12"
-          trap 'rm -f "$keystore"' EXIT
-          (umask 077 && printf '%s' "$KEYSTORE" | base64 --decode > "$keystore")
-          ./gradlew :app:assembleRelease --no-daemon -x lintVitalAnalyzeRelease -x lintVitalRelease \
-            -PreactNativeArchitectures=arm64-v8a \
-            -Pandroid.injected.signing.store.file="$keystore" \
-            -Pandroid.injected.signing.store.type=PKCS12 \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias=fork \
-            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+          args=(-PreactNativeArchitectures=arm64-v8a)
+          if [ -n "$KEYSTORE" ]; then
+            keystore="$RUNNER_TEMP/fork.p12"
+            trap 'rm -f "$keystore"' EXIT
+            (umask 077 && printf '%s' "$KEYSTORE" | base64 --decode > "$keystore")
+            args+=(
+              -Pandroid.injected.signing.store.file="$keystore"
+              -Pandroid.injected.signing.store.type=PKCS12
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
+              -Pandroid.injected.signing.key.alias=fork
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            )
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key, so this only checks that the app builds. See fork/README.md."
+          fi
+          ./gradlew :app:assembleRelease --no-daemon \
+            -x lintVitalAnalyzeRelease -x lintVitalRelease "${args[@]}"
 
       - name: Publish
+        if: steps.build.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
